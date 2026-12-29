@@ -14,16 +14,21 @@ type Props = {
     primary: string;
     secondary: string;
     image?: string;
+    stock: number;
   };
   customName?: string;
   customNumber?: string;
   patches?: string;
+  /** Shown instead of adding when something still has to be filled in. */
+  blocked?: string;
 };
 
-export function AddToCart({ product, customName, customNumber, patches }: Props) {
+export function AddToCart({ product, customName, customNumber, patches, blocked }: Props) {
   const sizes = parseJsonArray(product.sizes);
   const [size, setSize] = useState(sizes[2] || sizes[0] || "M");
   const [added, setAdded] = useState(false);
+  const [note, setNote] = useState("");
+  const soldOut = product.stock < 1;
   const addItem = useCartStore((s) => s.addItem);
 
   function buildItem() {
@@ -43,13 +48,20 @@ export function AddToCart({ product, customName, customNumber, patches }: Props)
     };
   }
 
+  function ready() {
+    setNote(blocked || "");
+    return !blocked;
+  }
+
   function add() {
+    if (!ready()) return;
     addItem(buildItem());
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   }
 
   function buyNow() {
+    if (!ready()) return;
     addItem(buildItem());
     // Full navigation — soft router.push can stall after cart persist
     window.location.assign("/checkout");
@@ -78,18 +90,21 @@ export function AddToCart({ product, customName, customNumber, patches }: Props)
         <button
           type="button"
           onClick={add}
-          className="min-h-12 w-full border border-black py-3 text-[11px] font-semibold uppercase tracking-[0.22em] transition hover:bg-neutral-50"
+          disabled={soldOut}
+          className="min-h-12 w-full border border-black py-3 text-[11px] font-semibold uppercase tracking-[0.22em] transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {added ? "Added ✓" : "Add to bag"}
+          {soldOut ? "Sold out" : added ? "Added ✓" : "Add to bag"}
         </button>
         <button
           type="button"
           onClick={buyNow}
-          className="min-h-12 w-full bg-black py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-lime transition hover:bg-neutral-900"
+          disabled={soldOut}
+          className="min-h-12 w-full bg-black py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-lime transition hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Buy now
         </button>
       </div>
+      {note && blocked ? <p className="text-sm text-red-600">{note}</p> : null}
     </div>
   );
 }

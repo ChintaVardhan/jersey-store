@@ -25,7 +25,8 @@ export async function GET() {
 
 const patchSchema = z.object({
   id: z.string(),
-  role: z.enum(["USER", "ADMIN", "SUPER_ADMIN"]),
+  role: z.enum(["USER", "ADMIN", "SUPER_ADMIN"]).optional(),
+  password: z.string().min(6).max(72).optional(),
 });
 
 export async function PATCH(req: Request) {
@@ -33,16 +34,17 @@ export async function PATCH(req: Request) {
   if (session?.user?.role !== "SUPER_ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const parsed = patchSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
+  const parsed = patchSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Passwords need at least 6 characters." }, { status: 400 });
 
-  if (parsed.data.id === session.user.id && parsed.data.role !== "SUPER_ADMIN") {
+  const { id, role, password } = parsed.data;
+  if (id === session.user.id && role && parsed.data.role !== "SUPER_ADMIN") {
     return NextResponse.json({ error: "Cannot demote yourself" }, { status: 400 });
   }
 
   const user = await prisma.user.update({
-    where: { id: parsed.data.id },
-    data: { role: parsed.data.role },
+    where: { id },
+    data: { role, passwordHash: password ? await bcrypt.hash(password, 10) : undefined },
     select: { id: true, email: true, role: true, name: true },
   });
   return NextResponse.json({ user });
@@ -60,7 +62,7 @@ export async function POST(req: Request) {
   if (session?.user?.role !== "SUPER_ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const parsed = createSchema.safeParse(await req.json());
+  const parsed = createSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
 
   const email = parsed.data.email.toLowerCase();

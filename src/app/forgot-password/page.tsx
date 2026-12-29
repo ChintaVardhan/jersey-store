@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
     <div className="mx-auto max-w-md px-3 pb-24 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:px-4 sm:pb-20 sm:pt-28">
       <h1 className="font-display text-4xl tracking-tight">Forgot password</h1>
       <p className="mt-2 text-sm text-neutral-600">
-        We&apos;ll send a 6-digit code. Without email configured, the demo code shows here.
+        We&apos;ll email you a 6-digit code to set a new password.
       </p>
       {done ? (
         <p className="mt-8 text-sm">{message}</p>
@@ -96,11 +96,15 @@ export default function ForgotPasswordPage() {
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
             required
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
             placeholder="6-digit code"
             className="w-full border border-neutral-300 px-3 py-2"
           />
           <input
             name="newPassword"
+            autoComplete="new-password"
             type="password"
             required
             minLength={6}
@@ -113,6 +117,17 @@ export default function ForgotPasswordPage() {
             className="w-full bg-black py-3 text-[11px] uppercase tracking-[0.2em] text-lime disabled:opacity-60"
           >
             {loading ? "Saving…" : "Reset password"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSent(false);
+              setOtp("");
+              setError("");
+            }}
+            className="text-sm underline"
+          >
+            Use another email or get a new code
           </button>
         </form>
       )}

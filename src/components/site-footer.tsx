@@ -3,6 +3,7 @@ import { NewsletterForm } from "@/components/newsletter-form";
 
 const links = [
   { href: "/track", label: "Track" },
+  { href: "/wishlist", label: "Wishlist" },
   { href: "/compare", label: "Compare" },
   { href: "/shipping", label: "Shipping" },
   { href: "/returns", label: "Returns" },

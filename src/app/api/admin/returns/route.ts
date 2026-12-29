@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageCatalog } from "@/lib/roles";
 import { restockItems } from "@/lib/commerce";
+import { refundOrder } from "@/lib/payments";
 
 const schema = z.object({
   id: z.string(),
@@ -20,27 +21,24 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
 
   try {
+    const existing = await prisma.order.findUnique({
+      where: { id: parsed.data.id },
+      include: { items: true },
+    });
+    if (!existing) throw new Error("Order not found");
+    if (existing.status !== "RETURN_REQUESTED" && existing.status !== "RETURNED") {
+      throw new Error("This order has no open return.");
+    }
+    const refund = parsed.data.action === "REFUND";
+    if (refund) await refundOrder(existing);
+
     const order = await prisma.$transaction(async (tx) => {
-      const existing = await tx.order.findUnique({
-        where: { id: parsed.data.id },
-        include: { items: true },
+      const { count } = await tx.order.updateMany({
+        where: { id: existing.id, status: existing.status },
+        data: { status: refund ? "CANCELLED" : "PROCESSING" },
       });
-      if (!existing) throw new Error("Order not found");
-
-      if (parsed.data.action === "REPLACEMENT") {
-        return tx.order.update({
-          where: { id: existing.id },
-          data: { status: "PROCESSING" },
-        });
-      }
-
-      if (existing.status !== "CANCELLED") {
-        await restockItems(tx, existing.items);
-      }
-      return tx.order.update({
-        where: { id: existing.id },
-        data: { status: "CANCELLED" },
-      });
+      if (count && refund) await restockItems(tx, existing.items);
+      return tx.order.findUnique({ where: { id: existing.id } });
     });
     return NextResponse.json({ order });
   } catch (err) {

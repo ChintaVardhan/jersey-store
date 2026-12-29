@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseShippingAddress } from "@/lib/commerce";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
@@ -8,7 +9,8 @@ export async function GET(req: Request) {
   }
 
   const upper = q.toUpperCase();
-  const tail = q.toLowerCase().slice(-8);
+  // Fewer than 8 characters would match strangers' orders by chance.
+  const tail = /^[a-z0-9]{8,}$/i.test(q) ? q.toLowerCase().slice(-8) : null;
 
   const order = await prisma.order.findFirst({
     where: {
@@ -17,7 +19,7 @@ export async function GET(req: Request) {
         { waybill: upper },
         { trackingNumber: upper },
         { trackingNumber: q },
-        { id: { endsWith: tail } },
+        ...(tail ? [{ id: { endsWith: tail } }] : []),
       ],
     },
     include: {
@@ -31,6 +33,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Order not found. Check the order number or waybill." }, { status: 404 });
   }
 
+  const shipTo = parseShippingAddress(order.shippingAddress) || order.address;
   return NextResponse.json({
     order: {
       id: order.id,
@@ -45,7 +48,7 @@ export async function GET(req: Request) {
       shippingInr: order.shippingInr,
       totalInr: order.totalInr,
       couponCode: order.couponCode,
-      city: order.address ? `${order.address.city}, ${order.address.state}` : "",
+      city: shipTo ? `${shipTo.city}, ${shipTo.state}` : "",
       items: order.items.map((item) => ({
         name: item.productName,
         size: item.size,

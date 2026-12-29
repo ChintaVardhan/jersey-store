@@ -7,7 +7,7 @@ export default function ReturnsPage() {
       <ul className="mt-6 space-y-3 text-sm text-neutral-700">
         <li>7-day returns on unworn Fan Edition / Master Copy kits with tags.</li>
         <li>Custom Builds (name/number/patches) are final sale.</li>
-        <li>Email support with order ID to start a return.</li>
+        <li>Open your order under Account → Orders and choose Request return once it has shipped.</li>
       </ul>
     </div>
   );

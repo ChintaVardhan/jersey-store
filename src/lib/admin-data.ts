@@ -1,3 +1,4 @@
+import { parseShippingAddress } from "@/lib/commerce";
 import { prisma } from "@/lib/prisma";
 
 function topProductCounts(items: { productName: string; quantity: number }[]) {
@@ -15,7 +16,7 @@ export async function loadAdminDashboard() {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
 
-  const [products, orders, userCount, coupons, reviews, revenue, today, pending, lowStock, customers, statusGroups, topProducts] =
+  const [products, orders, userCount, coupons, reviews, revenue, today, pending, lowStock, customers, statusGroups, topProducts, messages] =
     await Promise.all([
       prisma.product.findMany({ orderBy: { updatedAt: "desc" } }),
       prisma.order.findMany({
@@ -32,20 +33,21 @@ export async function loadAdminDashboard() {
       }),
       prisma.order.aggregate({
         _sum: { totalInr: true },
-        where: { status: { not: "CANCELLED" } },
+        where: { status: { notIn: ["PENDING", "CANCELLED"] } },
       }),
       prisma.order.aggregate({
         _sum: { totalInr: true },
-        where: { status: { not: "CANCELLED" }, createdAt: { gte: start } },
+        where: { status: { notIn: ["PENDING", "CANCELLED"] }, createdAt: { gte: start } },
       }),
       prisma.order.count({ where: { status: { in: ["PENDING", "PAID", "PROCESSING"] } } }),
       prisma.product.count({ where: { stock: { lt: 10 } } }),
       prisma.user.count({ where: { role: "USER" } }),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
       prisma.orderItem.findMany({
-        where: { order: { status: { not: "CANCELLED" } } },
+        where: { order: { status: { notIn: ["PENDING", "CANCELLED"] } } },
         select: { productName: true, quantity: true },
       }),
+      prisma.contactMessage.findMany({ orderBy: [{ handled: "asc" }, { createdAt: "desc" }], take: 100 }),
     ]);
 
   return {
@@ -54,6 +56,7 @@ export async function loadAdminDashboard() {
     userCount,
     coupons,
     reviews,
+    messages,
     revenueInr: revenue._sum.totalInr || 0,
     metrics: {
       revenueInr: revenue._sum.totalInr || 0,
@@ -76,7 +79,9 @@ export function toAdminPanelProps(data: Awaited<ReturnType<typeof loadAdminDashb
       priceInr: p.priceInr,
       featured: p.featured,
     })),
-    orders: data.orders.map((o) => ({
+    orders: data.orders.map((o) => {
+      const shipTo = parseShippingAddress(o.shippingAddress) || o.address;
+      return {
       id: o.id,
       orderNumber: o.orderNumber,
       waybill: o.waybill,
@@ -88,12 +93,12 @@ export function toAdminPanelProps(data: Awaited<ReturnType<typeof loadAdminDashb
       couponCode: o.couponCode,
       email: o.user.email,
       trackingNumber: o.trackingNumber,
-      city: o.address ? `${o.address.city}, ${o.address.state}` : "",
+      city: shipTo ? `${shipTo.city}, ${shipTo.state}` : "",
       createdAt: o.createdAt.toISOString(),
-      customerName: o.address?.fullName || o.user.name || "Customer",
-      phone: o.address?.phone || o.user.phone || "",
-      address: o.address
-        ? `${o.address.line1}${o.address.line2 ? `, ${o.address.line2}` : ""}, ${o.address.city}, ${o.address.state} ${o.address.postalCode}`
+      customerName: shipTo?.fullName || o.user.name || "Customer",
+      phone: shipTo?.phone || o.user.phone || "",
+      address: shipTo
+        ? `${shipTo.line1}${shipTo.line2 ? `, ${shipTo.line2}` : ""}, ${shipTo.city}, ${shipTo.state} ${shipTo.postalCode}`
         : "",
       items: o.items.map((i) => ({
         name: i.productName,
@@ -102,8 +107,11 @@ export function toAdminPanelProps(data: Awaited<ReturnType<typeof loadAdminDashb
         unitPriceInr: i.unitPriceInr,
         customName: i.customName,
         customNumber: i.customNumber,
+        patches: i.patches,
       })),
-    })),
+      refunded: Boolean(o.refundedAt),
+      };
+    }),
     coupons: data.coupons.map((c) => ({
       id: c.id,
       code: c.code,
@@ -122,6 +130,14 @@ export function toAdminPanelProps(data: Awaited<ReturnType<typeof loadAdminDashb
       rating: r.rating,
       comment: r.comment,
       createdAt: r.createdAt.toISOString(),
+    })),
+    messages: data.messages.map((m) => ({
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      message: m.message,
+      handled: m.handled,
+      createdAt: m.createdAt.toISOString(),
     })),
     metrics: data.metrics,
   };

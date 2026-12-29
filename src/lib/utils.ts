@@ -65,6 +65,16 @@ export function hasProductImage(image?: string | null): image is string {
   return Boolean(image && image.trim());
 }
 
+export function addBusinessDays(days: number) {
+  const date = new Date();
+  for (let left = days; left > 0; ) {
+    date.setDate(date.getDate() + 1);
+    if (date.getDay() !== 0 && date.getDay() !== 6) left -= 1;
+  }
+  return date;
+}
+
+export const MAX_ITEM_QTY = 10;
 export const PATCH_FEE_INR = 199;
 export const FREE_SHIPPING_INR = 2499;
 export const SHIPPING_FEE_INR = 99;

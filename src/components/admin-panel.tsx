@@ -31,6 +31,7 @@ type OrderItem = {
   unitPriceInr: number;
   customName?: string | null;
   customNumber?: string | null;
+  patches?: string | null;
 };
 
 type OrderRow = {
@@ -51,6 +52,7 @@ type OrderRow = {
   phone: string;
   address: string;
   items: OrderItem[];
+  refunded: boolean;
 };
 
 type CouponRow = {
@@ -74,6 +76,15 @@ type ReviewRow = {
   createdAt: string;
 };
 
+type MessageRow = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  handled: boolean;
+  createdAt: string;
+};
+
 type Metrics = {
   revenueInr: number;
   todayRevenueInr: number;
@@ -83,6 +94,11 @@ type Metrics = {
   statusCounts: Record<string, number>;
   topProducts: { name: string; quantity: number }[];
 };
+
+function printLabel(item: OrderItem) {
+  const parts = [item.customName, item.customNumber && `#${item.customNumber}`, item.patches].filter(Boolean);
+  return parts.length ? ` · ${parts.join(" ")}` : "";
+}
 
 function inr2(amount: number) {
   return new Intl.NumberFormat("en-IN", {
@@ -98,20 +114,24 @@ export function AdminPanel({
   orders,
   coupons,
   reviews,
+  messages,
   metrics,
 }: {
   products: ProductRow[];
   orders: OrderRow[];
   coupons: CouponRow[];
   reviews: ReviewRow[];
+  messages: MessageRow[];
   metrics: Metrics;
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState("");
-  const [tab, setTab] = useState<"overview" | "orders" | "returns" | "products" | "add" | "coupons" | "reviews">(
+  const [tab, setTab] = useState<"overview" | "orders" | "returns" | "products" | "add" | "coupons" | "reviews" | "messages">(
     "overview"
   );
   const [invoice, setInvoice] = useState<OrderRow | null>(null);
+
+  const unread = messages.filter((m) => !m.handled).length;
 
   const returns = orders.filter((order) =>
     ["RETURN_REQUESTED", "RETURNED", "CANCELLED"].includes(order.status)
@@ -152,7 +172,8 @@ export function AdminPanel({
 
   async function createProduct(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const res = await fetch("/api/admin/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -166,20 +187,21 @@ export function AdminPanel({
         description: fd.get("description"),
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setMsg(data.error || "Create failed");
       return;
     }
     setMsg(`Created ${data.product.name}`);
-    e.currentTarget.reset();
+    form.reset();
     setTab("products");
     router.refresh();
   }
 
   async function createCoupon(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const res = await fetch("/api/admin/coupons", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -195,7 +217,7 @@ export function AdminPanel({
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? `Coupon ${data.coupon?.code} created` : data.error || "Could not create coupon");
     if (res.ok) {
-      e.currentTarget.reset();
+      form.reset();
       router.refresh();
     }
   }
@@ -208,6 +230,17 @@ export function AdminPanel({
     });
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Coupon updated" : data.error || "Could not update coupon");
+    if (res.ok) router.refresh();
+  }
+
+  async function markMessage(id: string, handled: boolean) {
+    const res = await fetch("/api/admin/messages", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, handled }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setMsg(res.ok ? "Message updated" : data.error || "Could not update message");
     if (res.ok) router.refresh();
   }
 
@@ -230,6 +263,7 @@ export function AdminPanel({
             ["add", "Add product"],
             ["coupons", "Coupons"],
             ["reviews", "Reviews"],
+            ["messages", unread ? `Messages (${unread})` : "Messages"],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -359,13 +393,17 @@ export function AdminPanel({
                   {o.waybill ? ` · ${o.waybill}` : ""}
                   {o.trackingNumber ? ` · Track ${o.trackingNumber}` : ""}
                   {o.couponCode ? ` · ${o.couponCode}` : ""}
+                  {o.refunded ? " · Refunded" : ""}
+                </p>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Ship to: {[o.customerName, o.address, o.phone].filter(Boolean).join(" · ")}
                 </p>
                 {o.items.length ? (
                   <ul className="mt-2 space-y-1 text-neutral-600">
                     {o.items.map((item, idx) => (
                       <li key={`${o.id}-${idx}`}>
                         {item.name} · {item.size} × {item.quantity}
-                        {item.customName ? ` · ${item.customName} #${item.customNumber}` : ""}
+                        {printLabel(item)}
                       </li>
                     ))}
                   </ul>
@@ -457,9 +495,9 @@ export function AdminPanel({
               <option value="MASTER_COPY">Master Copy</option>
               <option value="CUSTOM_BUILD">Custom Build</option>
             </select>
-            <input name="priceInr" type="number" required defaultValue={1499} className="border px-3 py-2" />
-            <input name="stock" type="number" required defaultValue={50} className="border px-3 py-2" />
-            <textarea name="description" required rows={3} placeholder="Description" className="border px-3 py-2" />
+            <input name="priceInr" type="number" min={100} required aria-label="Price in rupees" defaultValue={1499} className="border px-3 py-2" />
+            <input name="stock" type="number" min={0} required aria-label="Stock" defaultValue={50} className="border px-3 py-2" />
+            <textarea name="description" required minLength={10} rows={3} placeholder="Description" className="border px-3 py-2" />
             <button type="submit" className="bg-black py-3 text-[11px] uppercase tracking-widest text-lime">
               Create
             </button>
@@ -527,6 +565,33 @@ export function AdminPanel({
         </section>
       ) : null}
 
+      {tab === "messages" ? (
+        <section>
+          <h2 className="font-display text-2xl">Messages</h2>
+          <ul className="mt-4 space-y-3">
+            {messages.length === 0 ? <li className="text-sm text-neutral-500">No messages yet.</li> : null}
+            {messages.map((m) => (
+              <li key={m.id} className={`panel p-4 text-sm ${m.handled ? "opacity-60" : ""}`}>
+                <p className="font-medium">
+                  {m.name} ·{" "}
+                  <a href={`mailto:${m.email}`} className="underline">
+                    {m.email}
+                  </a>
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-neutral-600">{m.message}</p>
+                <button
+                  type="button"
+                  className="mt-2 text-xs uppercase tracking-wider underline"
+                  onClick={() => markMessage(m.id, !m.handled)}
+                >
+                  {m.handled ? "Reopen" : "Mark as handled"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {invoice ? <InvoiceModal order={invoice} onClose={() => setInvoice(null)} /> : null}
     </div>
   );
@@ -540,7 +605,7 @@ function InvoiceModal({ order, onClose }: { order: OrderRow; onClose: () => void
   function printInvoice() {
     const sheet = document.getElementById("invoice-sheet");
     if (!sheet) return;
-    const popup = window.open("", "_blank", "noopener,noreferrer");
+    const popup = window.open("", "_blank");
     if (!popup) return;
     popup.document.write(
       `<!doctype html><html><head><title>${order.orderNumber || "Invoice"}</title><style>
@@ -619,6 +684,7 @@ function InvoiceModal({ order, onClose }: { order: OrderRow; onClose: () => void
                     {item.name}
                     <br />
                     Size {item.size}
+                    {printLabel(item)}
                   </td>
                   <td>{item.quantity}</td>
                   <td>{inr2(item.unitPriceInr / 1.12)}</td>

@@ -39,14 +39,30 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
 
   const products = await prisma.product.findMany({ where, orderBy });
 
-  const filters = [
-    { label: "All", href: "/shop" },
-    { label: "Football", href: "/shop?sport=FOOTBALL" },
-    { label: "Cricket", href: "/shop?sport=CRICKET" },
-    { label: "Fan Edition", href: "/shop?edition=FAN_EDITION" },
-    { label: "Master Copy", href: "/shop?edition=MASTER_COPY" },
-    { label: "Custom Build", href: "/shop?edition=CUSTOM_BUILD" },
+  const choices: { label: string; set: Record<string, string> }[] = [
+    { label: "All", set: { sport: "", edition: "", q: "" } },
+    { label: "Football", set: { sport: "FOOTBALL" } },
+    { label: "Cricket", set: { sport: "CRICKET" } },
+    { label: "Fan Edition", set: { edition: "FAN_EDITION" } },
+    { label: "Master Copy", set: { edition: "MASTER_COPY" } },
+    { label: "Custom Build", set: { edition: "CUSTOM_BUILD" } },
+    { label: "Price ↑", set: { sort: "price-asc" } },
+    { label: "Price ↓", set: { sort: "price-desc" } },
   ];
+  const filters = choices.map(({ label, set }) => {
+    const current: Record<string, string> = {
+      sport: sp.sport || "",
+      edition: sp.edition || "",
+      q: sp.q || "",
+      sort: sp.sort || "",
+    };
+    const active = Object.entries(set).every(([k, v]) => current[k] === v);
+    const next = { ...current, ...set };
+    // Tapping an active filter turns it off again.
+    if (active) for (const k of Object.keys(set)) next[k] = "";
+    const query = new URLSearchParams(Object.entries(next).filter(([, v]) => v)).toString();
+    return { label, active, href: query ? `/shop?${query}` : "/shop" };
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-3 pb-24 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:px-8 sm:pb-20 sm:pt-24">
@@ -62,6 +78,9 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
             placeholder="Search Argentina, Dhoni, retro..."
             className="min-h-11 w-full border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-black"
           />
+          {sp.sport ? <input type="hidden" name="sport" value={sp.sport} /> : null}
+          {sp.edition ? <input type="hidden" name="edition" value={sp.edition} /> : null}
+          {sp.sort ? <input type="hidden" name="sort" value={sp.sort} /> : null}
           <button
             type="submit"
             className="min-h-11 shrink-0 bg-black px-4 text-[11px] uppercase tracking-wider text-lime"
@@ -74,28 +93,28 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
       <div className="chip-scroll mt-6 sm:mt-8 sm:flex-wrap">
         {filters.map((f) => (
           <Link
-            key={f.href}
+            key={f.label}
+            aria-current={f.active ? "true" : undefined}
             href={f.href}
-            className="rounded-full border border-black/10 bg-white/70 px-3.5 py-2 text-[10px] uppercase tracking-[0.16em] hover:border-black hover:bg-lime"
+            className={`rounded-full border px-3.5 py-2 text-[10px] uppercase tracking-[0.16em] hover:border-black hover:bg-lime ${
+              f.active ? "border-black bg-lime" : "border-black/10 bg-white/70"
+            }`}
           >
             {f.label}
           </Link>
         ))}
-        <Link
-          href="/shop?sort=price-asc"
-          className="rounded-full border border-neutral-300 px-3.5 py-2 text-[10px] uppercase tracking-[0.16em] hover:border-black"
-        >
-          Price ↑
-        </Link>
-        <Link
-          href="/shop?sort=price-desc"
-          className="rounded-full border border-neutral-300 px-3.5 py-2 text-[10px] uppercase tracking-[0.16em] hover:border-black"
-        >
-          Price ↓
-        </Link>
       </div>
 
       <p className="mt-5 text-sm text-neutral-500 sm:mt-6">{products.length} kits</p>
+
+      {products.length === 0 ? (
+        <p className="mt-5 text-neutral-600">
+          No kits match.{" "}
+          <Link href="/shop" className="underline">
+            Clear filters
+          </Link>
+        </p>
+      ) : null}
 
       <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
         {products.map((p) => (

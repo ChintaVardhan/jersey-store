@@ -11,7 +11,7 @@ if [ ! -f .env ]; then
   fi
 fi
 
-# Not `npm ci`: package-lock.json is out of sync with package.json.
-npm install --no-package-lock
+npm ci
 npm run db:setup
 npm run build
+git rev-parse HEAD > .git/built-commit

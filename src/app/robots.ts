@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
+import { appUrl } from "@/lib/env";
+
+export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const base = appUrl();
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/super-admin", "/staff", "/account", "/checkout", "/api/"] },
     sitemap: `${base}/sitemap.xml`,
   };
 }

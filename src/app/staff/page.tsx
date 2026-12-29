@@ -3,11 +3,13 @@
 import { FormEvent, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 import Link from "next/link";
+import { useStoreConfig } from "@/lib/store-config";
 
 type Portal = "ADMIN" | "SUPER_ADMIN";
 
 export default function StaffLoginPage() {
   const [portal, setPortal] = useState<Portal>("ADMIN");
+  const config = useStoreConfig();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -83,12 +85,12 @@ export default function StaffLoginPage() {
 
         <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <div>
-            <label className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">Username / Email</label>
+            <label className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">Email</label>
             <input
               name="email"
               type="email"
               required
-              placeholder={portal === "SUPER_ADMIN" ? "super@jerseystore.com" : "admin@jerseystore.com"}
+              placeholder="Email"
               className="mt-1 w-full border border-neutral-300 px-3 py-2.5 outline-none focus:border-black"
             />
           </div>
@@ -112,11 +114,13 @@ export default function StaffLoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-neutral-500">
-          Demo: admin@jerseystore.com / jersey123
-          <br />
-          Super: super@jerseystore.com / jersey123
-        </p>
+        {config?.demoMode ? (
+          <p className="mt-6 text-center text-xs text-neutral-500">
+            Demo: admin@jerseystore.com / jersey123
+            <br />
+            Super: super@jerseystore.com / jersey123
+          </p>
+        ) : null}
         <p className="mt-4 text-center text-sm">
           <Link href="/login" className="underline">
             Customer login

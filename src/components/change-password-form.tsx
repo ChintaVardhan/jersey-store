@@ -9,10 +9,11 @@ export function ChangePasswordForm() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setError("");
     setMessage("");
     setLoading(true);
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     const res = await fetch("/api/auth/change-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -25,7 +26,7 @@ export function ChangePasswordForm() {
     if (!res.ok) setError(data.error || "Could not update password");
     else {
       setMessage(data.message || "Password updated.");
-      e.currentTarget.reset();
+      form.reset();
     }
     setLoading(false);
   }

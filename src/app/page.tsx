@@ -16,7 +16,7 @@ export default async function HomePage() {
   });
 
   const drop = await prisma.product.findFirst({
-    where: { isDrop: true, dropEndsAt: { not: null } },
+    where: { isDrop: true, dropEndsAt: { gt: new Date() } },
     orderBy: { dropEndsAt: "asc" },
   });
 

@@ -1,3 +1,5 @@
+import { ContactForm } from "@/components/contact-form";
+
 export const metadata = { title: "Contact" };
 
 export default function ContactPage() {
@@ -11,14 +13,7 @@ export default function ContactPage() {
         <br />
         {/* TODO: replace with real support channels */}
       </p>
-      <form className="mt-8 space-y-3">
-        <input placeholder="Name" className="w-full border border-neutral-300 px-3 py-2" />
-        <input placeholder="Email" type="email" className="w-full border border-neutral-300 px-3 py-2" />
-        <textarea placeholder="Message" rows={5} className="w-full border border-neutral-300 px-3 py-2" />
-        <button type="button" className="bg-black px-5 py-3 text-[11px] uppercase tracking-widest text-lime">
-          Send (demo)
-        </button>
-      </form>
+      <ContactForm />
     </div>
   );
 }
