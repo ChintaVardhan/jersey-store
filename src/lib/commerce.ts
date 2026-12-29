@@ -1,5 +1,5 @@
 import type { Coupon, Prisma } from "@prisma/client";
-import { FREE_SHIPPING_INR, SHIPPING_FEE_INR } from "@/lib/utils";
+import { addBusinessDays, FREE_SHIPPING_INR, SHIPPING_FEE_INR } from "@/lib/utils";
 
 export const ORDER_STATUSES = [
   "PENDING",
@@ -69,11 +69,29 @@ export function makeWaybill() {
   return `JS-EXP-${randomChunk(8)}`;
 }
 
-export function etaFromNow(days = 2) {
-  const eta = new Date();
-  eta.setDate(eta.getDate() + days);
-  return eta;
+/** Latest expected delivery: 7 business days, plus 3 to print custom kits (see /shipping). */
+export function deliveryEta(custom = false) {
+  return addBusinessDays(custom ? 10 : 7);
 }
+
+export function parseShippingAddress(value?: string | null): ShippingAddress | null {
+  try {
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+export type ShippingAddress = {
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+};
 
 type Tx = Prisma.TransactionClient;
 

@@ -16,11 +16,11 @@ export async function GET() {
     prisma.order.aggregate({
       _sum: { totalInr: true },
       _count: { _all: true },
-      where: { status: { not: "CANCELLED" } },
+      where: { status: { notIn: ["PENDING", "CANCELLED"] } },
     }),
     prisma.order.aggregate({
       _sum: { totalInr: true },
-      where: { status: { not: "CANCELLED" }, createdAt: { gte: start } },
+      where: { status: { notIn: ["PENDING", "CANCELLED"] }, createdAt: { gte: start } },
     }),
     prisma.order.count({
       where: { status: { in: ["PENDING", "PAID", "PROCESSING"] } },
@@ -32,7 +32,7 @@ export async function GET() {
       _count: { _all: true },
     }),
     prisma.orderItem.findMany({
-      where: { order: { status: { not: "CANCELLED" } } },
+      where: { order: { status: { notIn: ["PENDING", "CANCELLED"] } } },
       select: { productName: true, quantity: true },
     }),
   ]);

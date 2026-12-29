@@ -478,6 +478,8 @@ async function main() {
   await prisma.coupon.deleteMany();
   await prisma.newsletterSubscriber.deleteMany();
   await prisma.verificationToken.deleteMany();
+  await prisma.passwordReset.deleteMany();
+  await prisma.contactMessage.deleteMany();
   await prisma.product.deleteMany();
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();

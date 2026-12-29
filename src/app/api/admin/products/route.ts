@@ -18,8 +18,8 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const parsed = patchSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
+  const parsed = patchSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Enter a whole-number price and stock." }, { status: 400 });
 
   const { id, ...data } = parsed.data;
   const product = await prisma.product.update({ where: { id }, data });
@@ -42,8 +42,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const parsed = createSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
+  const parsed = createSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Check the details: price from ₹100, description of at least 10 characters." }, { status: 400 });
 
   const d = parsed.data;
   const slug =

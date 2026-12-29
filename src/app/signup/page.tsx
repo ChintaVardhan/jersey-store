@@ -2,12 +2,13 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
+import { safePath } from "@/lib/store-config";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 function SignupForm() {
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") || "/account";
+  const callbackUrl = safePath(params.get("callbackUrl"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,7 +27,7 @@ function SignupForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.error || "Could not sign up");
       setLoading(false);
@@ -49,7 +50,7 @@ function SignupForm() {
     <div className="mx-auto max-w-md px-3 pb-24 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:px-4 sm:pb-20 sm:pt-28">
       <h1 className="font-display text-4xl tracking-tight">Sign up</h1>
       <form onSubmit={onSubmit} className="mt-8 space-y-3">
-        <input name="name" required placeholder="Name" className="w-full border border-neutral-300 px-3 py-2" />
+        <input name="name" required minLength={2} placeholder="Name" className="w-full border border-neutral-300 px-3 py-2" />
         <input name="email" type="email" required placeholder="Email" className="w-full border border-neutral-300 px-3 py-2" />
         <input
           name="password"

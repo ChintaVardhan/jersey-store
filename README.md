@@ -9,8 +9,8 @@ Gen Z e-commerce for **football & cricket jerseys** — Fan Edition, Master Copy
 - Auth.js (credentials + Google when keys set)
 - Prisma + SQLite (local) → switch to PostgreSQL for production
 - Zustand cart / wishlist
-- Razorpay + Stripe (test keys optional; Demo pay works without keys)
-- Resend / GA4 / Meta Pixel hooks via env
+- Razorpay Checkout + Stripe Checkout, with refunds (Demo pay when `DEMO_MODE` is on and no keys are set)
+- Resend (reset codes, order confirmation, shipping emails) / GA4 / Meta Pixel hooks via env
 
 ## Quick start
 
@@ -40,10 +40,19 @@ Copy `.env.example` → `.env`. Important vars:
 |----------|---------|
 | `DATABASE_URL` | `file:./dev.db` locally, or Postgres URL in prod |
 | `AUTH_SECRET` | Required for sessions |
+| `DEMO_MODE` | `true` for a test store only: Demo pay, on-screen reset codes, demo login hints. **Remove before going live** |
 | `AUTH_GOOGLE_CLIENT_ID/SECRET` | Optional Google OAuth |
-| `RAZORPAY_*` / `STRIPE_*` | Optional live/test payments |
-| `RESEND_API_KEY` | Optional order emails |
+| `RAZORPAY_*` / `STRIPE_*` | Payments. A method appears at checkout once its keys are set. Webhooks: `/api/payments/razorpay/webhook`, `/api/payments/stripe/webhook` |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Password reset and order emails |
+| `SUPPORT_EMAIL` | Receives contact form messages (also saved under Admin → Messages) |
 | `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Analytics |
+
+### Before going live
+
+1. Remove `DEMO_MODE`
+2. Change the seeded staff passwords (Super Admin → Users) and set a fresh `AUTH_SECRET`
+3. Add payment and Resend keys, and point `AUTH_URL` at the live address
+4. Replace the placeholder GSTIN and warehouse address in the invoice (`src/components/admin-panel.tsx`)
 
 ### Production Postgres
 
@@ -69,5 +78,5 @@ Search for `TODO: swap` / `TODO: replace` — brand mark is a lime pill labeled 
 ## Scripts
 
 - `npm run dev` — development
-- `npm run db:setup` — push schema + seed 18 products
+- `npm run db:setup` — push schema + seed 26 products (erases existing data)
 - `npm run build` / `npm start` — production

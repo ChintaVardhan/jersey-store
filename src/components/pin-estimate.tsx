@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { addBusinessDays } from "@/lib/utils";
 
 export function PinEstimate() {
   const [note, setNote] = useState("");
@@ -12,10 +13,9 @@ export function PinEstimate() {
       setNote("Enter a 6-digit PIN.");
       return;
     }
-    const eta = new Date();
-    eta.setDate(eta.getDate() + 2);
-    const when = eta.toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short" });
-    setNote(`Delivery by ${when} to ${pin}. Cash on delivery available. 30-day returns.`);
+    const day = (days: number) =>
+      addBusinessDays(days).toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short" });
+    setNote(`Delivery to ${pin} between ${day(3)} and ${day(7)}. Custom prints take 2–3 days longer.`);
   }
 
   return (

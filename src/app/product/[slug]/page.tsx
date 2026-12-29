@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: Props) {
           rating: product.rating,
         }}
       />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <div className="grid gap-10 lg:grid-cols-2">
         <ProductImage
@@ -110,6 +110,7 @@ export default async function ProductPage({ params }: Props) {
                 primary: colors.primary,
                 secondary: colors.secondary,
                 image: product.image?.trim() || undefined,
+                stock: product.stock,
               }}
             />
           </div>
@@ -130,7 +131,7 @@ export default async function ProductPage({ params }: Props) {
               <Link href="/size-guide" className="underline">
                 Size guide
               </Link>{" "}
-              · Stock: {product.stock}
+              · {product.stock > 0 ? `Stock: ${product.stock}` : "Sold out"}
             </p>
           </div>
         </div>

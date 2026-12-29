@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCartStore } from "@/store/cart-store";
+import { customLabel, itemKey, useCartCheck, useCartStore } from "@/store/cart-store";
 import { JerseySilhouette } from "@/components/jersey-silhouette";
-import { formatInr, FREE_SHIPPING_INR, hasProductImage } from "@/lib/utils";
+import { formatInr, FREE_SHIPPING_INR, hasProductImage, MAX_ITEM_QTY } from "@/lib/utils";
 
 export default function CartPage() {
   const items = useCartStore((s) => s.items);
   const updateQty = useCartStore((s) => s.updateQty);
   const removeItem = useCartStore((s) => s.removeItem);
+  const problems = useCartCheck();
   const total = items.reduce((sum, i) => sum + i.priceInr * i.quantity, 0);
   const shippingGap = Math.max(0, FREE_SHIPPING_INR - total);
 
@@ -27,7 +28,7 @@ export default function CartPage() {
         <div className="mt-8 space-y-6">
           {items.map((item) => (
             <div
-              key={`${item.productId}-${item.size}-${item.customName}-${item.customNumber}`}
+              key={itemKey(item)}
               className="flex gap-4 border-b border-neutral-200 pb-6"
             >
               <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-mint/70 p-1">
@@ -50,36 +51,35 @@ export default function CartPage() {
                 </Link>
                 <p className="text-sm text-neutral-500">
                   Size {item.size}
-                  {item.customName ? ` · ${item.customName} #${item.customNumber}` : ""}
-                  {item.patches ? ` · ${item.patches}` : ""}
+                  {customLabel(item) ? ` · ${customLabel(item)}` : ""}
                 </p>
                 <p className="mt-1 text-sm">{formatInr(item.priceInr)}</p>
+                {problems.has(itemKey(item)) ? (
+                  <p className="mt-1 text-sm text-red-600">{problems.get(itemKey(item))}</p>
+                ) : null}
                 <div className="mt-3 flex items-center gap-3">
                   <button
                     type="button"
-                    className="border px-2"
-                    onClick={() =>
-                      updateQty(item.productId, item.size, item.quantity - 1, item.customName, item.customNumber)
-                    }
+                    aria-label="Decrease quantity"
+                    className="h-9 w-9 border border-neutral-300 hover:border-black disabled:opacity-40"
+                    onClick={() => updateQty(itemKey(item), item.quantity - 1)}
                   >
                     −
                   </button>
                   <span>{item.quantity}</span>
                   <button
                     type="button"
-                    className="border px-2"
-                    onClick={() =>
-                      updateQty(item.productId, item.size, item.quantity + 1, item.customName, item.customNumber)
-                    }
+                    aria-label="Increase quantity"
+                    disabled={item.quantity >= MAX_ITEM_QTY}
+                    className="h-9 w-9 border border-neutral-300 hover:border-black disabled:opacity-40"
+                    onClick={() => updateQty(itemKey(item), item.quantity + 1)}
                   >
                     +
                   </button>
                   <button
                     type="button"
                     className="ml-4 text-xs uppercase tracking-wider text-neutral-500 underline"
-                    onClick={() =>
-                      removeItem(item.productId, item.size, item.customName, item.customNumber)
-                    }
+                    onClick={() => removeItem(itemKey(item))}
                   >
                     Remove
                   </button>
@@ -98,12 +98,15 @@ export default function CartPage() {
             <p className="text-lg">
               Subtotal <span className="font-semibold">{formatInr(total)}</span>
             </p>
-            <Link
-              href="/checkout"
-              className="bg-black px-6 py-3 text-[11px] uppercase tracking-[0.2em] text-lime"
-            >
-              Checkout
-            </Link>
+            {problems.size ? (
+              <span className="bg-neutral-200 px-6 py-3 text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                Update bag to continue
+              </span>
+            ) : (
+              <Link href="/checkout" className="bg-black px-6 py-3 text-[11px] uppercase tracking-[0.2em] text-lime">
+                Checkout
+              </Link>
+            )}
           </div>
         </div>
       )}

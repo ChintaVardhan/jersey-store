@@ -8,9 +8,10 @@ export function NewsletterForm() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setLoading(true);
     setMessage("");
-    const email = String(new FormData(e.currentTarget).get("email") || "");
+    const email = String(new FormData(form).get("email") || "");
     const res = await fetch("/api/newsletter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -18,18 +19,18 @@ export function NewsletterForm() {
     });
     const data = await res.json().catch(() => ({}));
     setMessage(data.message || data.error || (res.ok ? "Saved." : "Could not subscribe"));
-    if (res.ok) e.currentTarget.reset();
+    if (res.ok) form.reset();
     setLoading(false);
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-4 flex max-w-sm flex-col gap-2 sm:flex-row">
+    <form onSubmit={onSubmit} className="mt-4 flex max-w-sm flex-col gap-2 sm:flex-row sm:flex-wrap">
       <input
         name="email"
         type="email"
         required
         placeholder="Email for drops"
-        className="min-h-11 w-full border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-black"
+        className="min-h-11 w-full border border-neutral-300 bg-white sm:w-auto sm:flex-1 px-3 py-2 text-sm outline-none focus:border-black"
       />
       <button
         type="submit"

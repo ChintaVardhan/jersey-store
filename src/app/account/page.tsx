@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatInr } from "@/lib/utils";
 import { AddressManager } from "@/components/address-manager";
+import { SignOutButton } from "@/components/sign-out-button";
 import { ChangePasswordForm } from "@/components/change-password-form";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +19,15 @@ export default async function AccountPage() {
     include: {
       orders: { take: 5, orderBy: { createdAt: "desc" }, include: { items: true } },
       addresses: true,
-      savedCustoms: { include: { product: true }, take: 5 },
     },
   });
 
   return (
     <div className="mx-auto max-w-4xl px-3 pb-24 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:px-8 sm:pb-20 sm:pt-24">
-      <h1 className="font-display text-4xl tracking-tight">Hey, {user?.name || "fan"}</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="font-display text-4xl tracking-tight">Hey, {user?.name || "fan"}</h1>
+        <SignOutButton />
+      </div>
       <p className="mt-1 text-sm text-neutral-600">
         {user?.email}
         {user?.phone ? ` · ${user.phone}` : ""}
@@ -49,7 +52,8 @@ export default async function AccountPage() {
             user.orders.map((o) => (
               <li key={o.id} className="flex justify-between border-b border-neutral-100 py-3 text-sm">
                 <span>
-                  #{o.id.slice(-6)} · {o.status} · {o.items.length} items
+                  {o.orderNumber || `#${o.id.slice(-8)}`} · {o.status.replaceAll("_", " ")} · {o.items.length} item
+                  {o.items.length === 1 ? "" : "s"}
                 </span>
                 <span>{formatInr(o.totalInr)}</span>
               </li>

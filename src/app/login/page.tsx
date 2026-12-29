@@ -2,13 +2,15 @@
 
 import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
+import { safePath, useStoreConfig } from "@/lib/store-config";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 function LoginForm() {
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") || "/account";
+  const callbackUrl = safePath(params.get("callbackUrl"));
+  const config = useStoreConfig();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -33,9 +35,9 @@ function LoginForm() {
   return (
     <div className="mx-auto max-w-md px-3 pb-24 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4.5rem))] sm:px-4 sm:pb-20 sm:pt-28">
       <h1 className="font-display text-4xl tracking-tight">Login</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        Demo: fan@jerseystore.com / jersey123
-      </p>
+      {config?.demoMode ? (
+        <p className="mt-2 text-sm text-neutral-600">Demo: fan@jerseystore.com / jersey123</p>
+      ) : null}
       <form onSubmit={onSubmit} className="mt-8 space-y-3">
         <input
           name="email"
@@ -60,16 +62,18 @@ function LoginForm() {
           {loading ? "…" : "Enter"}
         </button>
       </form>
-      <button
-        type="button"
-        onClick={() => signIn("google", { callbackUrl })}
-        className="mt-3 w-full border border-neutral-300 py-3 text-[11px] uppercase tracking-[0.2em]"
-      >
-        Continue with Google
-      </button>
+      {config?.google ? (
+        <button
+          type="button"
+          onClick={() => signIn("google", { callbackUrl })}
+          className="mt-3 w-full border border-neutral-300 py-3 text-[11px] uppercase tracking-[0.2em]"
+        >
+          Continue with Google
+        </button>
+      ) : null}
       <p className="mt-6 text-sm text-neutral-600">
         New here?{" "}
-        <Link href="/signup" className="underline">
+        <Link href={`/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="underline">
           Sign up
         </Link>{" "}
         ·{" "}

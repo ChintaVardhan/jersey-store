@@ -191,6 +191,11 @@ model Order {
   waybill           String?
   paymentProvider   PaymentProvider @default(DEMO)
   paymentId         String?
+  // Razorpay order id or Stripe Checkout Session id
+  gatewayOrderId    String?
+  refundedAt        DateTime?
+  // JSON copy of the address at purchase, so later edits do not change past orders
+  shippingAddress   String?
   subtotalInr       Int
   discountInr       Int             @default(0)
   couponCode        String?
@@ -205,6 +210,8 @@ model Order {
   user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   address           Address?        @relation(fields: [addressId], references: [id])
   items             OrderItem[]
+
+  @@index([gatewayOrderId])
 }
 
 model OrderItem {
@@ -247,6 +254,24 @@ model Review {
   user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([productId])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  codeHash  String
+  attempts  Int      @default(0)
+  expires   DateTime
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
 
 model NewsletterSubscriber {

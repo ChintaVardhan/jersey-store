@@ -58,23 +58,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role ?? "USER";
         return token;
       }
-      // Refresh role occasionally without hitting DB on every request in middleware
-      if (trigger === "update" && token.email) {
-        const dbUser = await prisma.user.findUnique({
-          where: { email: token.email },
-          select: { id: true, role: true },
-        });
-        if (dbUser) {
-          token.id = dbUser.id;
-          token.role = dbUser.role;
-        }
-      }
+      // Read the account on each server-side check, so role changes, deactivation and
+      // deleted accounts take effect at once. Middleware uses auth.config and skips this.
+      const dbUser = await prisma.user.findUnique({
+        where: { id: String(token.id) },
+        select: { role: true, isActive: true },
+      });
+      if (!dbUser?.isActive) return null;
+      token.role = dbUser.role;
       return token;
     },
   },

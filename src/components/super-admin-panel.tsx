@@ -14,6 +14,7 @@ type UserRow = {
 export function SuperAdminPanel({ users }: { users: UserRow[] }) {
   const router = useRouter();
   const [msg, setMsg] = useState("");
+  const [passwords, setPasswords] = useState<Record<string, string>>({});
 
   async function setRole(id: string, role: string) {
     const res = await fetch("/api/admin/users", {
@@ -21,7 +22,7 @@ export function SuperAdminPanel({ users }: { users: UserRow[] }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, role }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setMsg(data.error || "Failed");
       return;
@@ -30,9 +31,22 @@ export function SuperAdminPanel({ users }: { users: UserRow[] }) {
     router.refresh();
   }
 
+  async function setPassword(id: string, email: string) {
+    const password = passwords[id] || "";
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setMsg(res.ok ? `New password set for ${email}` : data.error || "Failed");
+    if (res.ok) setPasswords((all) => ({ ...all, [id]: "" }));
+  }
+
   async function createUser(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -43,13 +57,13 @@ export function SuperAdminPanel({ users }: { users: UserRow[] }) {
         role: fd.get("role"),
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setMsg(data.error || "Create failed");
       return;
     }
     setMsg(`Created ${data.user.email}`);
-    e.currentTarget.reset();
+    form.reset();
     router.refresh();
   }
 
@@ -60,13 +74,14 @@ export function SuperAdminPanel({ users }: { users: UserRow[] }) {
       <section>
         <h2 className="font-display text-2xl">Users & roles</h2>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="border-b text-[10px] uppercase tracking-wider text-neutral-500">
                 <th className="py-2">User</th>
                 <th>Orders</th>
                 <th>Role</th>
                 <th></th>
+                <th>New password</th>
               </tr>
             </thead>
             <tbody>
@@ -100,6 +115,24 @@ export function SuperAdminPanel({ users }: { users: UserRow[] }) {
                       }}
                     >
                       Save
+                    </button>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      aria-label={`New password for ${u.email}`}
+                      value={passwords[u.id] || ""}
+                      onChange={(e) => setPasswords((all) => ({ ...all, [u.id]: e.target.value }))}
+                      className="w-32 border px-2 py-1"
+                    />
+                    <button
+                      type="button"
+                      disabled={!passwords[u.id]}
+                      className="ml-2 text-xs uppercase tracking-wider underline disabled:opacity-40"
+                      onClick={() => setPassword(u.id, u.email)}
+                    >
+                      Set
                     </button>
                   </td>
                 </tr>

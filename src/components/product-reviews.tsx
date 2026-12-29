@@ -37,9 +37,10 @@ export function ProductReviews({
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setError("");
     setLoading(true);
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     const res = await fetch("/api/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -56,7 +57,7 @@ export function ProductReviews({
       setLoading(false);
       return;
     }
-    e.currentTarget.reset();
+    form.reset();
     setLoading(false);
     router.refresh();
   }
